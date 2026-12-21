@@ -1,0 +1,117 @@
+name: harsa
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-app: &app
+  image: harsa-app:latest
+  restart: unless-stopped
+  env_file: ./backend/.env.production
+  environment:
+    # Satu sumber untuk sandi basis data: menimpa nilai di backend/.env.production
+    DB_HOST: db
+    DB_PORT: "3306"
+    DB_DATABASE: harsa_event_organizer
+    DB_USERNAME: harsa_user
+    DB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di berkas .env}
+  volumes:
+    - storage:/var/www/storage
+  networks: [internal]
+  <<: *logging
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: harsa_event_organizer
+      MYSQL_USER: harsa_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di berkas .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di berkas .env}
+      TZ: Asia/Jakarta
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=512M
+      --max-connections=80
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [internal]
+    <<: *logging
+
+  app:
+    <<: *app
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+      target: app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  queue:
+    <<: *app
+    user: www-data
+    pull_policy: never
+    command: php artisan queue:work --sleep=3 --timeout=300 --max-time=3600
+    depends_on: [app]
+
+  scheduler:
+    <<: *app
+    user: www-data
+    pull_policy: never
+    command: php artisan schedule:work
+    depends_on: [app]
+
+  web:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+      target: web
+    image: harsa-web:latest
+    restart: unless-stopped
+    depends_on: [app]
+    volumes:
+      - storage:/var/www/storage:ro
+    networks: [internal]
+    <<: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?isi API_DOMAIN di berkas .env}
+      ACME_EMAIL: ${ACME_EMAIL:?isi ACME_EMAIL di berkas .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    networks: [internal]
+    <<: *logging
+
+volumes:
+  db_data:
+  storage:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:

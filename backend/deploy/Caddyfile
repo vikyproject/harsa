@@ -1,0 +1,17 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+    encode zstd gzip
+
+    request_body {
+        max_size 25MB
+    }
+
+    reverse_proxy web:80 {
+        transport http {
+            response_header_timeout 130s
+        }
+    }
+}

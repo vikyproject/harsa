@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Latar dan teks */
+  --color-canvas: #f3f5f4;
+  --color-surface: #ffffff;
+  --color-line: #e1e6e3;
+  --color-field: #c7d0cb;
+  --color-ink: #14231d;
+  --color-muted: #5a6b63;
+  --color-faint: #8a9890;
+  --color-soft: #edf0ee;
+
+  /* Sidebar */
+  --color-sidebar: #0f2f25;
+  --color-sidebar-active: #1e5a47;
+  --color-sidebar-text: #c9d8d0;
+  --color-sidebar-muted: #8fb0a2;
+
+  /* Aksi utama */
+  --color-primary: #1b7f5c;
+  --color-primary-dark: #14513f;
+  --color-primary-tint: #e3f2ec;
+  --color-sage: #9db8ac;
+
+  /* Sedang berlangsung */
+  --color-gold: #f2a900;
+  --color-gold-tint: #fdf1cf;
+  --color-gold-ink: #7a5200;
+
+  /* Peringatan dan bahaya */
+  --color-warn: #c97a00;
+  --color-warn-tint: #fcebd0;
+  --color-danger: #c8372d;
+  --color-danger-tint: #fbe5e2;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+}

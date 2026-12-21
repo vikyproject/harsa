@@ -1,0 +1,127 @@
+services:
+  # ---------------------------------------------------------------- MySQL (privat, dengan disk)
+  - type: pserv
+    name: harsa-db
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./deploy/mysql/Dockerfile
+    dockerContext: ./deploy/mysql
+    disk:
+      name: harsa-db-data
+      mountPath: /var/lib/mysql
+      sizeGB: 5
+    envVars:
+      - key: MYSQL_DATABASE
+        value: harsa_event_organizer
+      - key: MYSQL_USER
+        value: harsa_user
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+
+  # ---------------------------------------------------------------- Laravel (web + antrean + penjadwal)
+  - type: web
+    name: harsa-api
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /up
+    disk:
+      name: harsa-storage
+      mountPath: /var/www/storage
+      sizeGB: 5
+    envVars:
+      - key: APP_NAME
+        value: Harsa Event Organizer
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Jakarta
+      - key: APP_KEY
+        sync: false # isi manual: base64:... (lihat langkah di bawah)
+      - key: APP_URL
+        sync: false # isi alamat layanan ini, misalnya https://harsa-api.onrender.com
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: SESSION_DRIVER
+        value: array
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: harsa-db
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        value: harsa_event_organizer
+      - key: DB_USERNAME
+        value: harsa_user
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: harsa-db
+          envVarKey: MYSQL_PASSWORD
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: DB_QUEUE_RETRY_AFTER
+        value: "330"
+      - key: CACHE_STORE
+        value: file
+      - key: SANCTUM_TOKEN_EXPIRATION
+        value: "720"
+      - key: API_RATE_LIMIT_PER_MINUTE
+        value: "240"
+      - key: API_GUEST_RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: SECURITY_HSTS
+        value: "false"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # isi alamat frontend di Vercel setelah dibuat
+      - key: ACTIVITY_LOG_ENABLED
+        value: "true"
+      - key: ACTIVITY_LOG_RETENTION_DAYS
+        value: "365"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: GEMINI_EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_RISK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TIMEOUT
+        value: "45"
+      - key: KNOWLEDGE_AUTO_INDEX
+        value: "false"
+      - key: KNOWLEDGE_MIN_SIMILARITY
+        value: "0.55"
+      - key: KNOWLEDGE_ASK_PER_MINUTE
+        value: "10"
+      - key: KNOWLEDGE_EMBED_TOKENS_PER_MINUTE
+        value: "25000"
+      - key: KNOWLEDGE_EMBED_DAILY_LIMIT
+        value: "850"
+      - key: RISK_AI_DAILY_LIMIT
+        value: "100"
+      - key: RISK_AI_PER_MINUTE
+        value: "8"
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

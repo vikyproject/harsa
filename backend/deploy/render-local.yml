@@ -1,0 +1,50 @@
+name: harsa-render
+
+services:
+  db:
+    build: ./mysql
+    environment:
+      MYSQL_DATABASE: harsa_event_organizer
+      MYSQL_USER: harsa_user
+      MYSQL_PASSWORD: latihan-sandi-1
+      MYSQL_ROOT_PASSWORD: latihan-root-1
+    volumes:
+      - dbdata:/var/lib/mysql
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.render
+    depends_on: [db]
+    ports:
+      - "8081:10000"
+    environment:
+      PORT: "10000"
+      APP_NAME: Harsa Latihan
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${LATIHAN_APP_KEY:?isi LATIHAN_APP_KEY}
+      APP_URL: http://localhost:8081
+      APP_TIMEZONE: Asia/Jakarta
+      LOG_CHANNEL: stderr
+      SESSION_DRIVER: array
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: harsa_event_organizer
+      DB_USERNAME: harsa_user
+      DB_PASSWORD: latihan-sandi-1
+      QUEUE_CONNECTION: database
+      DB_QUEUE_RETRY_AFTER: "330"
+      CACHE_STORE: file
+      TRUSTED_PROXIES: "*"
+      CORS_ALLOWED_ORIGINS: ""
+      KNOWLEDGE_AUTO_INDEX: "false"
+      ADMIN_EMAIL: latihan@example.com
+      ADMIN_PASSWORD: LatihanSandi1
+    volumes:
+      - storage:/var/www/storage
+
+volumes:
+  dbdata:
+  storage:
